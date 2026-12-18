@@ -168,6 +168,23 @@ export default function Guide() {
       </div>
 
       <div className="panel">
+        <h2>Tax / wash sales tab</h2>
+        <div className="body">
+          <p><b>Wash-sale check.</b> Upload tax lots, recent trade history and proposed trades. Each proposed trade is run
+            through §1091: a loss sale is disallowed if the same taxpayer (all portfolios mapped to one fund) buys the same or a
+            substantially identical security within 30 days before or after. The page shows the disallowed amount, which
+            replacement lot it moves into, the tacked holding period, and the first date the security can be bought back cleanly.
+            Same CUSIP or a tax-team equivalence group <b>blocks</b>; heuristic look-alikes (same issuer, coupon and maturity; same
+            MBS program, coupon and maturity year) only <b>warn</b>.</p>
+          <p><b>Lot methods.</b> Every sale is also priced under FIFO, LIFO, HIFO and tax-optimal selection; the cheapest is starred.
+            Gains on market-discount bonds are split into ordinary income (taxable even for munis) and capital gain.</p>
+          <p><b>Harvest plan.</b> For one fund, ranks lots with unrealized losses against this year's realized gains,
+            skips any sale that would itself be a wash sale, and suggests non-identical replacements.</p>
+          <p className="muted">Estimates under assumed rates, not tax advice; the policy and rates must be confirmed by the tax team.</p>
+        </div>
+      </div>
+
+      <div className="panel">
         <h2>Glossary</h2>
         <table className="grid">
           <tbody>

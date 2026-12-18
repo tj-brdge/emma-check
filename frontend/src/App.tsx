@@ -6,6 +6,7 @@ import Flags from "./pages/Flags";
 import Data from "./pages/Data";
 import Audit from "./pages/Audit";
 import Guide from "./pages/Guide";
+import Tax from "./pages/Tax";
 
 function useHash() {
   const [hash, setHash] = useState(window.location.hash || "#/start");
@@ -29,6 +30,7 @@ export default function App() {
   else if (section === "data") page = <Data />;
   else if (section === "audit") page = <Audit />;
   else if (section === "start") page = <Guide />;
+  else if (section === "tax") page = <Tax />;
   else page = <Queue />;
 
   const tab = (key: string, label: string) => (
@@ -46,6 +48,7 @@ export default function App() {
           {tab("queue", "Review queue")}
           {tab("flags", "Screen flags")}
           {tab("data", "Data & runs")}
+          {tab("tax", "Tax / wash sales")}
           {tab("audit", "Audit trail")}
         </nav>
         <div className="user">

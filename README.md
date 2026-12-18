@@ -120,6 +120,8 @@ backend/termscheck/
   ingest/        CSV parsing/validation (blanks recorded, never coerced) + writers.
   review/, audit/, services/, api/   as before; services is the only layer that touches
                  persistence, and it reaches plugins only through the registry.
+  tax/           Wash-sale engine, lot selection and gain character, lot-method comparison,
+                 harvest planner, tax CSV parsing, synthetic tax data. No database access.
   tools.py       JSON-in/JSON-out facades for MCP: extract_official_statement_terms,
                  compute_bond_treatment (muni), compute_mbs_treatment.
 frontend/        React + TypeScript (Vite), no UI kit.
@@ -134,7 +136,7 @@ data/            synthetic CSVs + planted_defects.json, sample offering document
 `plugins/__init__.py`. `tests/test_architecture.py` fails if a shared layer imports a plugin or
 plugins import each other.
 
-## Data model (PostgreSQL, Alembic migrations 0001-0005)
+## Data model (PostgreSQL, Alembic migrations 0001-0009)
 
 | Table | Purpose | Mutability |
 |---|---|---|
@@ -151,12 +153,14 @@ plugins import each other.
 | `review_action` | approve / reject / annotate / reopen, comment, user | write-once |
 | `ledger_entry` | cash receipts: CUSIP, portfolio, date, cash, interest/principal, optional booked income | write-once |
 | `disclosure_observation` | monthly factor / net coupon per CUSIP from a pool disclosure, with file:row locator | write-once |
+| `tax_records` | rows of the six tax uploads (lots, trades, fund map, config, groups), as parsed | write-once |
+| `tax_checks` | each wash-sale check or harvest plan: inputs, summary, full results, user | write-once |
 | `audit_event` | hash-chained log of every step | write-once |
 
 `vendor_terms` term columns are nullable; `field_states` records whether each was a value, a
 blank cell or an absent column, and `raw` keeps the cell text. Migrations 0006-0008 add asset
 class, the MBS columns, multi-vendor and ledger references on screen runs, flag confidence and
-the two new tables.
+the two new tables; 0009 adds the tax tables.
 
 Write-once is enforced twice: triggers reject UPDATE/DELETE/TRUNCATE (and any finding change
 other than `status`), and the API connects as `termscheck_app`, which has only SELECT and
@@ -257,6 +261,65 @@ vendor-implied yield) and, when an acquisition date is supplied, unbooked income
 acquisition. CABs use the original-issue accretion schedule. Default day count 30/360; the
 document's stated day count wins.
 
+## Tax: wash sales and harvesting
+
+The **Tax / wash sales** tab checks proposed trades for wash sales before they are placed and
+plans tax-loss harvesting. All output is an estimate under assumed rates, **not tax advice**: the
+substantially-identical policy, the rates and the state treatment must be confirmed by the tax
+team. Nothing is sent to an order or accounting system.
+
+**Inputs** (CSV uploads, append-only; the latest batch of each kind is used unless an id is given):
+`tax_lots`, `trade_history` (at least the last 61 days), `proposed_trades`, `fund_map` (portfolio
+→ taxpayer), `tax_config` (per fund: state, rates in percent, whether the state follows the
+federal wash-sale rule) and `equivalence_groups` (tax-team decisions on substantially identical
+CUSIPs). Descriptions, coupons and prices come from the latest holdings upload.
+
+**What it does** (`backend/termscheck/tax/`, pure functions, no database access):
+
+- *Wash sales (§1091).* A loss sale is disallowed, in proportion, when the same taxpayer (every
+  portfolio mapped to one fund) acquires the same or a substantially identical security from 30
+  days before to 30 days after the sale. Each acquisition replaces at most one loss, earliest
+  first; the disallowed loss moves into the replacement's basis and its holding period tacks on.
+  Calls and forward purchases count as acquisitions; closing a short at a loss follows §1091(e);
+  writing a deep-in-the-money put warns. A proposed buy is also checked against recent losses
+  already booked. Same CUSIP or an equivalence group **blocks**; heuristic look-alikes (muni: same
+  issuer, coupon and maturity; MBS: same program, coupon and maturity year) only **warn**. A state
+  configured as non-conforming gets a warning with the state tax still deductible.
+- *Lots and character.* FIFO, LIFO, HIFO, specific identification and a tax-optimal method are
+  priced for every sale and the cheapest is suggested. Long-term means held more than one year.
+  Market discount accrued ratably is ordinary income on a gain (taxable even for munis) unless
+  under the de minimis threshold (0.25 × complete years to maturity).
+- *Harvesting.* For one fund, loss lots are ranked against this year's realized short- and
+  long-term gains; each candidate is run through the wash-sale engine as a sale today (including
+  planned buys), short-term losses offset short-term gains first, and non-identical replacements
+  are suggested (in-state munis preferred). Optionally harvests beyond this year's gains as
+  carryforward.
+
+**API**: `POST /api/tax/trade-check`, `POST /api/tax/harvest`, `GET /api/tax/checks[/{id}]`,
+`GET /api/tax/taxpayers`. Every run is stored in `tax_checks` (append-only) and written to the
+audit chain as `tax.trade_check` / `tax.harvest_plan`.
+
+**Synthetic data** (`data/synthetic/tax/`, from `scripts/gen_synthetic.py`): two funds, four
+portfolios, about 430 lots and 14 planted scenarios with expected outcomes in
+`tax_scenarios.json`; `tests/test_api_tax.py` checks every one:
+
+| Id | Scenario | Expected |
+|---|---|---|
+| W01 | Cross-portfolio purchase in the same fund (partial wash) | wash sale, $24,000 disallowed |
+| W02 | Planned buy-back within 30 days (full wash) | wash sale, $20,000 disallowed |
+| W03 | Purchase 31 days before the sale (outside the window) | no wash sale |
+| W04 | Same issuer/coupon/maturity, different CUSIP (warning) | no wash sale |
+| W05 | Tax-team equivalence group (MBS) + non-conforming state | wash sale, $50,000 disallowed |
+| W06 | Gain with a recent purchase (wash rule does not apply) | no wash sale |
+| W07 | Short-sale close at a loss, identical sold within 30 days | wash sale, $9,000 disallowed |
+| W08 | Call option bought on the bond (option to acquire) | wash sale, $20,000 disallowed |
+| W09 | Forward purchase of the pool (contract to acquire) | wash sale, $20,000 disallowed |
+| W10 | Deep-in-the-money put written (warning) | no wash sale |
+| W11 | Market discount: ordinary income on a muni gain | no wash sale |
+| W12 | De minimis market discount: gain stays capital | no wash sale |
+| W13 | Purchase by a different fund (different taxpayer) | no wash sale |
+| W14 | Proposed purchase turns last week's loss into a wash sale | wash sale, $12,000 disallowed |
+
 ## Synthetic dataset and tests
 
 `plugins/agency_mbs/synthetic.py` generates 50 agency pools (fixed, WAC-based with non-round
@@ -309,3 +372,7 @@ audit chain, tamper and deletion detection, database-level immutability.
   not raise false flags; a vendor yield above the YTM is still checked.
 - Cash reconciliation compares against today's book record; for variable-rate securities only
   the current rate regime is reconciled because historical book rates are not known.
+- Tax: estimates only, under configurable assumed rates. Substantially-identical beyond same
+  CUSIP and tax-team groups is a heuristic warning. No §1259 constructive sales, straddles
+  (§1092), §1256 contracts, AMT or OID accrual beyond the revised issue price supplied in the lot
+  file; the state rule is a single conforms / does-not-conform switch per fund.
