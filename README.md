@@ -47,14 +47,14 @@ fallback, default on), `DATABASE_URL`, `MIGRATION_DATABASE_URL`, `STORAGE_DIR`.
 ```bash
 cd backend && uv venv --python 3.12 && uv pip install -e '.[dev]'
 alembic upgrade head            # TERMSCHECK_DATABASE_URL -> a local PostgreSQL 16
-uvicorn termscheck.api.app:app --reload
+uvicorn termscheck.api.app:app --reload --port 18000
 cd ../frontend && npm install && npm run dev   # http://localhost:5173, proxies /api
 ```
 
 ### Tests
 
 ```bash
-cd backend && pytest                 # 227 tests; DB tests use TERMSCHECK_TEST_DATABASE_URL
+cd backend && pytest                 # 260 tests; DB tests use TERMSCHECK_TEST_DATABASE_URL
 pytest -m live                       # real extraction against the sample OS (needs ANTHROPIC_API_KEY)
 cd ../frontend && npm run typecheck
 ```

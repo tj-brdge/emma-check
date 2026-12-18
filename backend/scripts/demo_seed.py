@@ -4,7 +4,7 @@ analyse the sample offering documents. Standard library only - runs with any Pyt
 
 Usage: python3 backend/scripts/demo_seed.py [--api URL] [--user NAME]
 Default --api is the docker compose stack (http://localhost:18080); for a local uvicorn use
---api http://localhost:8000.
+--api http://localhost:18000.
 """
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def main():
             f"Terms Check is not reachable at {a.api} ({e}).\n"
             "Start it first:  TERMSCHECK_LLM_MODE=recorded docker compose up --build\n"
             "wait until the 'api' service logs 'Uvicorn running', then re-run this script.\n"
-            "If the API runs elsewhere, pass --api, e.g. --api http://localhost:8000") from None
+            "If the API runs elsewhere, pass --api, e.g. --api http://localhost:18000") from None
     syn = DATA / "synthetic"
 
     def upload(kind, fn, vendor=None):

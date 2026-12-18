@@ -24,7 +24,7 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - osstore:/app/storage
-    ports: ["127.0.0.1:18000:8000"]   # API: this machine only (no authentication - see README)
+    ports: ["127.0.0.1:18000:18000"]   # API: this machine only (no authentication - see README)
     depends_on:
       db: { condition: service_healthy }
 

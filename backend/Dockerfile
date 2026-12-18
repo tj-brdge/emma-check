@@ -15,6 +15,6 @@ COPY data /app/data
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh && useradd -m app && mkdir -p /app/storage && chown app /app/storage
 USER app
 ENV TERMSCHECK_STORAGE_DIR=/app/storage TERMSCHECK_RECORDED_DIR=/app/data/recorded_extractions
-EXPOSE 8000
+EXPOSE 18000
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["uvicorn", "termscheck.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "termscheck.api.app:app", "--host", "0.0.0.0", "--port", "18000"]
