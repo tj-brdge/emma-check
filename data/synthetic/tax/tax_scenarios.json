@@ -1,0 +1,121 @@
+{
+  "as_of": "2026-12-18",
+  "scenarios": [
+    {
+      "id": "W01",
+      "trade_id": "P-W01",
+      "title": "Cross-portfolio purchase in the same fund (partial wash)",
+      "wash": true,
+      "disallowed": 24000.0,
+      "loss": 60000.0
+    },
+    {
+      "id": "W02",
+      "trade_id": "P-W02",
+      "title": "Planned buy-back within 30 days (full wash)",
+      "wash": true,
+      "disallowed": 20000.0,
+      "loss": 20000.0
+    },
+    {
+      "id": "W03",
+      "trade_id": "P-W03",
+      "title": "Purchase 31 days before the sale (outside the window)",
+      "wash": false,
+      "disallowed": 0.0,
+      "loss": 25000.0
+    },
+    {
+      "id": "W04",
+      "trade_id": "P-W04",
+      "title": "Same issuer/coupon/maturity, different CUSIP (warning)",
+      "wash": false,
+      "disallowed": 0.0,
+      "loss": 25000.0,
+      "warning": "substantially_identical_possible"
+    },
+    {
+      "id": "W05",
+      "trade_id": "P-W05",
+      "title": "Tax-team equivalence group (MBS) + non-conforming state",
+      "wash": true,
+      "disallowed": 50000.0,
+      "loss": 50000.0,
+      "warning": "state"
+    },
+    {
+      "id": "W06",
+      "trade_id": "P-W06",
+      "title": "Gain with a recent purchase (wash rule does not apply)",
+      "wash": false,
+      "disallowed": 0.0,
+      "gain": 25000.0
+    },
+    {
+      "id": "W07",
+      "trade_id": "P-W07",
+      "title": "Short-sale close at a loss, identical sold within 30 days",
+      "wash": true,
+      "disallowed": 9000.0,
+      "loss": 15000.0
+    },
+    {
+      "id": "W08",
+      "trade_id": "P-W08",
+      "title": "Call option bought on the bond (option to acquire)",
+      "wash": true,
+      "disallowed": 20000.0,
+      "loss": 20000.0
+    },
+    {
+      "id": "W09",
+      "trade_id": "P-W09",
+      "title": "Forward purchase of the pool (contract to acquire)",
+      "wash": true,
+      "disallowed": 20000.0,
+      "loss": 20000.0,
+      "warning": "state"
+    },
+    {
+      "id": "W10",
+      "trade_id": "P-W10",
+      "title": "Deep-in-the-money put written (warning)",
+      "wash": false,
+      "disallowed": 0.0,
+      "loss": 15000.0,
+      "warning": "deep_itm_put"
+    },
+    {
+      "id": "W11",
+      "trade_id": "P-W11",
+      "title": "Market discount: ordinary income on a muni gain",
+      "wash": false,
+      "disallowed": 0.0,
+      "ordinary": true
+    },
+    {
+      "id": "W12",
+      "trade_id": "P-W12",
+      "title": "De minimis market discount: gain stays capital",
+      "wash": false,
+      "disallowed": 0.0,
+      "ordinary": false
+    },
+    {
+      "id": "W13",
+      "trade_id": "P-W13",
+      "title": "Purchase by a different fund (different taxpayer)",
+      "wash": false,
+      "disallowed": 0.0,
+      "loss": 16000.0
+    },
+    {
+      "id": "W14",
+      "trade_id": "P-W14",
+      "title": "Proposed purchase turns last week's loss into a wash sale",
+      "wash": true,
+      "disallowed": 12000.0,
+      "clean_from": "2027-01-08"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+trade_id,portfolio,cusip,trade_date,side,instrument,quantity,price,realized_gain,holding_start,source_lot_id,deep_in_the_money,description,coupon,maturity_date,state,asset_class
+H-W01,MUNI-NATL-02,13A27GE43,2026-12-04,buy,security,400000,96.046,,,W01-R,,,,,,
+H-W03,MUNI-HY-01,19MSGX832,2026-11-20,buy,security,200000,92.536,,,W03-R,,,,,,
+H-W04,MUNI-HY-01,1DXPQCZ99,2026-12-09,buy,security,500000,86.444,,,,,Upland Spl Assmt 5.000% 03/01/2035 (twin issue),5.0,2035-03-01,MI,muni
+H-W05,MBS-02,32QPBGSL7,2026-12-07,buy,security,1000000,100.882,,,W05-R,,,,,,
+H-W06,MUNI-HY-01,1PM5NEC27,2026-12-10,buy,security,100000,91.725,,,,,,,,,
+H-W07,MUNI-HY-01,22QQB3472,2026-12-07,sell,security,300000,86.782,,,,,,,,,
+H-W08,MUNI-HY-01,25EZHL555,2026-12-11,buy,call,400000,1.5,,,,,,,,,
+H-W09,MBS-02,339XA1YV2,2026-12-14,buy,forward,500000,96.444,,,,,,,,,
+H-W10,MUNI-HY-01,2S6C9A160,2026-12-09,sell,put,300000,6.0,,,,true,,,,,
+H-W13,MBS-02,32XT0F670,2026-12-08,buy,security,400000,86.013,,,,,,,,,
+H-W14,MUNI-NATL-02,3K1A1UD09,2026-12-08,sell,security,300000,94.826,-12000.0,2024-04-01,,,,,,,
+H-G1,MUNI-HY-01,ZZFYBYG69,2026-05-04,sell,security,1000000,98.386,150000.0,2025-11-03,,,,,,,
+H-G2,MUNI-HY-01,ZXN92BD48,2026-06-01,sell,security,1000000,91.047,80000.0,2021-03-01,,,,,,,

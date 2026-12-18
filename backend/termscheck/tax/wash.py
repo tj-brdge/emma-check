@@ -183,6 +183,8 @@ def check_trades(*, lots: list[TaxLot], history: list[Trade], proposed: list[Tra
                                          [_LossItem(t.trade_id, t.holding_start, t.quantity,
                                                     -t.realized_gain / t.quantity)]))
 
+    triggers: list[_Acq] = []          # sells / short sales that can replace a short-sale loss (kept apart
+                                       # from acquisitions: a sale is never a replacement for a sale)
     sell_triggers = [t for t in [*history, *proposed]
                      if t.side in (Side.SELL, Side.SELL_SHORT) and t.instrument is Instrument.SECURITY]
     written_puts = [t for t in [*history, *proposed]
@@ -209,7 +211,9 @@ def check_trades(*, lots: list[TaxLot], history: list[Trade], proposed: list[Tra
                 if fund(t.portfolio) != payer or not (lo <= t.trade_date <= hi) or t.trade_id == ev.ref:
                     continue
                 level, why = policy.match(sec, _sec(securities, t.cusip))
-                acq = _trigger_acq(acqs, t)
+                if level is None:
+                    continue
+                acq = _trigger_acq(triggers, t)
                 if level == BLOCK and acq.remaining > 1e-9:
                     cands.append((acq, acq.remaining, why))
                 elif level == WARN:
@@ -257,7 +261,7 @@ def _own_acquisitions(acqs: list[_Acq], lot: TaxLot, qty: float) -> dict[str, fl
 
 
 def _trigger_acq(acqs: list[_Acq], t: Trade) -> _Acq:
-    """Sells / short sales used as short-sale replacement triggers, tracked like acquisitions."""
+    """Sells / short sales used as short-sale replacement triggers (tracked in their own list)."""
     ref = f"trigger:{t.trade_id}"
     for a in acqs:
         if a.ref == ref:

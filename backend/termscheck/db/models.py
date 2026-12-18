@@ -247,3 +247,26 @@ class DisclosureObservation(Base):
     row_no: Mapped[int] = mapped_column(Integer)
     locator: Mapped[str] = mapped_column(Text)
     raw: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class TaxRecord(Base):
+    """One validated row of an uploaded tax file (lots, trades, fund map, config, equivalence list)."""
+    __tablename__ = "tax_record"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey("upload_batch.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    row_no: Mapped[int] = mapped_column(Integer)
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class TaxCheck(Base):
+    """A stored trade check or harvest plan: inputs (batch ids), summary and full results."""
+    __tablename__ = "tax_check"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))              # trade_check | harvest
+    as_of: Mapped[date] = mapped_column(Date)
+    inputs: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    summary: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    results: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_by: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

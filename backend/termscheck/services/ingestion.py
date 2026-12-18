@@ -9,7 +9,9 @@ from termscheck.db.models import Holding, LedgerRow, PriceHistory, UploadBatch, 
 from termscheck.core.records import BLANK
 from termscheck.ingest import ParseResult, parse_holdings, parse_ledger, parse_price_history, parse_vendor
 
-KINDS = ("holdings", "vendor_secondary", "price_history", "ledger")
+from termscheck.tax import io as tax_io
+
+KINDS = ("holdings", "vendor_secondary", "price_history", "ledger", *tax_io.KINDS)
 RECORD_COLUMNS = ("vendor", "source_role", "source_row", "cusip", "asset_class", "description", "price",
                   "price_convention", "coupon", "accrual_type", "maturity_date", "issue_date", "rating", "sector",
                   "state", "payment_frequency", "day_count", "vendor_yield", "product_type", "factor",
@@ -40,6 +42,8 @@ def ingest_file(session: Session, *, kind: str, filename: str, text: str, user: 
         res = parse_price_history(text)
     elif kind == "ledger":
         res = parse_ledger(text)
+    elif kind in tax_io.KINDS:
+        return _ingest_tax(session, kind=kind, filename=filename, text=text, user=user)
     else:
         raise ValueError(f"unknown upload kind {kind!r}")
     if not res.ok:
@@ -86,3 +90,26 @@ def blank_summary(res: ParseResult) -> dict[str, int]:
             if st == BLANK:
                 out[k] = out.get(k, 0) + 1
     return out
+
+
+def _ingest_tax(session: Session, *, kind: str, filename: str, text: str, user: str) -> IngestOutcome:
+    """Tax files: validated whole-file by termscheck.tax.io and stored row by row (write-once)."""
+    import hashlib
+
+    from termscheck.db.models import TaxRecord
+    from termscheck.ingest.parse import RowError
+    tp = tax_io.parse(kind, text)
+    res = ParseResult(kind, hashlib.sha256(text.encode()).hexdigest(), len(tp.rows) + len(
+        {e["row"] for e in tp.errors if e["row"]}))
+    res.errors = [RowError(e["row"], e["column"], e["message"]) for e in tp.errors]
+    if not res.ok:
+        raise IngestError(res)
+    batch = UploadBatch(kind=kind, vendor=None, filename=filename, sha256=res.sha256, row_count=len(tp.rows),
+                        uploaded_by=user)
+    session.add(batch)
+    session.flush()
+    session.add_all([TaxRecord(batch_id=batch.id, kind=kind, row_no=r["row"], data=r) for r in tp.rows])
+    session.flush()
+    record(session, actor=user, event_type="upload.accepted", entity_type="upload_batch", entity_id=batch.id,
+           payload={"kind": kind, "filename": filename, "sha256": res.sha256, "rows": len(tp.rows)})
+    return IngestOutcome(batch, res)

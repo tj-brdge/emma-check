@@ -90,6 +90,19 @@ def main():
                                              "vendor_batch_ids": vendors, "history_batch_id": history,
                                              "ledger_batch_id": ledger})
     print(f"screen run {run['id']}: {run['flag_count']} flags")
+    # Tax: upload the synthetic tax files, check the proposed trades, plan a harvest
+    for kind in ("fund_map", "tax_config", "equivalence_groups", "tax_lots", "trade_history", "proposed_trades"):
+        fn = f"tax/{kind}.csv"
+        r = api.post_form(f"/api/uploads/{kind}", {}, f"{kind}.csv", (syn / fn).read_bytes(), "text/csv")
+        print(f"uploaded {fn}: batch {r['batch']['id']}")
+    tax_as_of = json.loads((syn / "tax" / "tax_scenarios.json").read_text())["as_of"]
+    chk = api.post_json("/api/tax/trade-check", {"as_of": tax_as_of})
+    s = chk["summary"]
+    print(f"trade check {chk['id']}: {s['trades']} trades, {s['wash_sales']} wash sales, "
+          f"${s['disallowed_loss']:,.0f} loss disallowed")
+    hv = api.post_json("/api/tax/harvest", {"as_of": tax_as_of, "taxpayer": "FUND-NY-MUNI"})
+    print(f"harvest plan {hv['id']}: {hv['summary']['selected']} lots, est. tax saved ${hv['summary']['tax_saved']:,.0f}")
+
     for pdf in sorted((DATA / "sample_os").glob("*.pdf")):
         cusip = pdf.stem.split("_")[1]
         try:

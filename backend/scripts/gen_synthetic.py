@@ -46,6 +46,16 @@ def main() -> None:
     manifest["mbs"] = {"seed": mbs.SEED, "holdings": len(m.holdings),
                        "defects": [vars(d) for d in m.defects], "traps": m.traps}
     (out / "planted_defects.json").write_text(json.dumps(manifest, indent=2))
+    # Tax: funds, config, equivalence list, lots, trade history, proposed trades + scenario manifest
+    from termscheck.tax import io as tax_io
+    from termscheck.tax.synthetic import generate as gen_tax
+    t = gen_tax()
+    tdir = out / "tax"
+    tdir.mkdir(exist_ok=True)
+    for kind, rows in t.files.items():
+        (tdir / f"{kind}.csv").write_text(tax_io.write(kind, rows))
+    (tdir / "tax_scenarios.json").write_text(json.dumps({"as_of": t.as_of.isoformat(), "scenarios": t.scenarios},
+                                                        indent=2))
     print(f"wrote {len(ds.holdings)} muni + {len(m.holdings)} MBS holdings, "
           f"{len(ds.defects)} + {len(m.defects)} planted defects to {out}")
 

@@ -49,6 +49,7 @@ class HarvestCandidate:
     replacements: list[Replacement] = field(default_factory=list)
     repurchase_from: date | None = None
     trade: Trade | None = None
+    note: str | None = None
 
 
 @dataclass
@@ -189,6 +190,11 @@ def plan_harvest(*, taxpayer: str, lots: list[TaxLot], history: list[Trade], pla
     for c in plan.candidates:
         if c.selected:
             c.replacements = suggest_replacements(c.security, securities, policy, cfg)
+            if not c.replacements:
+                c.note = (f"No similar security in the holdings universe passes the identity policy"
+                          f"{' and stays in-state' if cfg.state and c.security.asset_class == 'muni' else ''}; "
+                          f"hold cash or buy the original back from {c.repurchase_from.isoformat()} "
+                          "without a wash sale.")
             if c.term == "short":
                 plan.harvested_st += c.allowed_loss
             else:

@@ -179,3 +179,12 @@ def test_lot_methods():
     assert [l.lot_id for l, _ in select_lots([a, b, c2], 100, "tax_optimal", D(2026, 12, 20), 95.0, X, cfg)[0]] == ["C"]
     lots, errs = select_lots([a], 500, "fifo", D(2026, 12, 20), 95.0, X, cfg)
     assert errs and "only 100" in errs[0]
+
+
+def test_short_cover_triggers_do_not_leak_into_ordinary_sales():
+    """Regression: a short-sale check must not register sales as acquisitions for other loss sales."""
+    short = TaxLot("S0", "P1", Z.cusip, D(2026, 11, 1), -1_000_000, 980_000, 98.0)
+    cover = Trade("C1", "P1", Z.cusip, D(2026, 12, 20), Side.BUY_TO_COVER, 1_000_000, 101.0, proposed=True)
+    res = run([cover, sell()], [Trade("H5", "P2", Z.cusip, D(2026, 12, 1), Side.SELL, 1_000_000, 99.0)],
+              lots=(L1, short)).results
+    assert res[0].is_wash_sale and not res[1].is_wash_sale and not res[1].matches
