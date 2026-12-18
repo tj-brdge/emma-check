@@ -10,3 +10,7 @@ from termscheck.tax.wash import CheckReport, check_trades
 
 __all__ = ["BLOCK", "WARN", "CheckReport", "IdentityPolicy", "Instrument", "Relief", "Security", "Side",
            "TaxConfig", "TaxLot", "Trade", "TradeResult", "WashMatch", "check_trades"]
+from termscheck.tax.harvest import HarvestPlan, plan_harvest, suggest_replacements  # noqa: E402
+from termscheck.tax.methods import compare_methods  # noqa: E402
+
+__all__ += ["HarvestPlan", "compare_methods", "plan_harvest", "suggest_replacements"]
